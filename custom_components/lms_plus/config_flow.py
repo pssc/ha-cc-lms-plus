@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-from inspect import signature
 from string import Formatter
 
 import voluptuous as vol
@@ -519,10 +518,7 @@ async def _async_confirm_move_and_update_device(
     if device is None:
         _LOGGER.error("Squeezebox device registry entry missing for %s", player_entity)
         return False
-    config_entry_id = getattr(device, "config_entry_id", None)
-    config_entry_ids = (
-        {config_entry_id} if config_entry_id is not None else set(device.config_entries)
-    )
+    config_entry_ids = {device.config_entry_id}
     if (
         destination_entry_id in config_entry_ids
         and source_entry_id not in config_entry_ids
@@ -561,19 +557,10 @@ async def _async_confirm_move_and_update_device(
             return False
         device_registry.async_remove_device(destination_device.id)
 
-    update_parameters = signature(device_registry.async_update_device).parameters
     try:
-        if "new_config_entry_id" in update_parameters:
-            device_registry.async_update_device(
-                device.id, new_config_entry_id=destination_entry_id
-            )
-        else:
-            # Core 2025.11 uses add/remove; newer releases use new_config_entry_id.
-            device_registry.async_update_device(
-                device.id,
-                add_config_entry_id=destination_entry_id,
-                remove_config_entry_id=source_entry_id,
-            )
+        device_registry.async_update_device(
+            device.id, new_config_entry_id=destination_entry_id
+        )
     except (KeyError, ValueError):
         _LOGGER.exception("Could not move Squeezebox device %s", device.id)
         return False

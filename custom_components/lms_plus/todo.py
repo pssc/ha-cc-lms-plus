@@ -169,7 +169,11 @@ class LmsPlaylistTodoList(TodoListEntity):
                 TodoItem(
                     uid=_playlist_item_uid(track, track_index),
                     summary=summary,
-                    status=TodoItemStatus.NEEDS_ACTION,
+                    status=(
+                        TodoItemStatus.COMPLETED
+                        if is_current and playback_mode == "play"
+                        else TodoItemStatus.NEEDS_ACTION
+                    ),
                     description=description,
                 )
             )
@@ -180,7 +184,7 @@ class LmsPlaylistTodoList(TodoListEntity):
         return True
 
     async def async_update_todo_item(self, item: TodoItem) -> None:
-        """Play a playlist track when its To-do item is marked complete."""
+        """Play completed tracks and stop when the current track is reopened."""
         if item.uid is None:
             raise HomeAssistantError("The playlist item has no identifier")
 
@@ -199,12 +203,30 @@ class LmsPlaylistTodoList(TodoListEntity):
             or item.description != current_item.description
         ):
             raise HomeAssistantError("Playlist item text cannot be edited")
-        if item.status != TodoItemStatus.COMPLETED:
+        if item.status not in (
+            TodoItemStatus.COMPLETED,
+            TodoItemStatus.NEEDS_ACTION,
+        ):
             return
 
         if not await self._player.async_update():
             raise HomeAssistantError("Could not refresh the LMS playlist")
         track_index = _find_playlist_index(item.uid, self._current_playlist())
+
+        if item.status == TodoItemStatus.NEEDS_ACTION:
+            if (
+                self._player.current_index == track_index
+                and self._player.mode == "play"
+            ):
+                await self.hass.services.async_call(
+                    "media_player",
+                    "media_stop",
+                    {"entity_id": self._player_entity},
+                    blocking=True,
+                )
+                await self._refresh_player_playlist()
+            return
+
         if self._player.current_index == track_index:
             succeeded = self._player.mode == "play" or await self._player.async_play()
         else:

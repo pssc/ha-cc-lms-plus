@@ -221,6 +221,127 @@ class LmsArmLibraryWipeButton(ButtonEntity):
         await super().async_will_remove_from_hass()
 
 
+class LmsArmRestartButton(ButtonEntity):
+    """Arm the LMS restart confirmation for a short period."""
+
+    _attr_has_entity_name = True
+    _attr_name = "Arm LMS restart"
+    _attr_icon = "mdi:restart-alert"
+
+    def __init__(self, hass: HomeAssistant, entry_id: str, data: dict) -> None:
+        self.hass = hass
+        self._data = data
+        self._attr_unique_id = f"{entry_id}_arm_lms_restart"
+        self._attr_device_info = data["device_info"]
+        self._cancel_arm: Any | None = None
+        self._data["arm_restart_button"] = self
+
+    async def async_press(self) -> None:
+        """Arm one restart confirmation for 60 seconds."""
+        self._data["lms_restart_armed_until"] = time.monotonic() + 60
+        if self._cancel_arm:
+            self._cancel_arm()
+        self._cancel_arm = async_call_later(self.hass, 60, self._async_disarm)
+        confirm = self._data.get("lms_restart_button")
+        if confirm:
+            confirm.async_write_ha_state()
+
+    @callback
+    def _async_disarm(self, _now: Any = None) -> None:
+        self._data["lms_restart_armed_until"] = 0
+        self._cancel_arm = None
+        confirm = self._data.get("lms_restart_button")
+        if confirm:
+            confirm.async_write_ha_state()
+
+    async def async_will_remove_from_hass(self) -> None:
+        """Cancel the arming timeout when the entry is unloaded."""
+        if self._cancel_arm:
+            self._cancel_arm()
+        await super().async_will_remove_from_hass()
+
+
+class LmsRestartButton(ButtonEntity):
+    """Restart LMS after an explicit, time-limited confirmation."""
+
+    _attr_has_entity_name = True
+    _attr_name = "Confirm LMS restart"
+    _attr_icon = "mdi:restart"
+
+    def __init__(self, entry_id: str, data: dict) -> None:
+        self._data = data
+        self._server = data["server"]
+        self._attr_unique_id = f"{entry_id}_restart_lms"
+        self._attr_device_info = data["device_info"]
+        self._data["lms_restart_button"] = self
+
+    @property
+    def available(self) -> bool:
+        """Only allow a restart after it has been explicitly armed."""
+        return time.monotonic() < self._data.get("lms_restart_armed_until", 0)
+
+    async def async_press(self) -> None:
+        """Restart LMS and wait for the existing server connection to recover."""
+        if not self.available:
+            raise HomeAssistantError(
+                "Arm the LMS restart first; confirmation expires after 60 seconds"
+            )
+
+        self._data["lms_restart_armed_until"] = 0
+        arm_button = self._data.get("arm_restart_button")
+        if arm_button:
+            arm_button._async_disarm()
+
+        try:
+            ready = await self._server.async_query("version", "?")
+        except Exception as err:
+            raise HomeAssistantError(
+                "LMS is not responding, so the restart was not started"
+            ) from err
+        if ready is None:
+            raise HomeAssistantError(
+                "LMS did not respond to the restart pre-check, so the restart "
+                "was not started"
+            )
+
+        command_response = None
+        command_failed = False
+        try:
+            command_response = await self._server.async_query("restartserver")
+        except Exception:
+            # LMS commonly drops the request connection as it shuts down.
+            # The restart is confirmed by observing the same connection fail,
+            # then respond again after LMS has started back up.
+            command_failed = True
+
+        saw_disconnect = command_failed or command_response is None
+        deadline = time.monotonic() + 240
+        while time.monotonic() < deadline:
+            await asyncio.sleep(3)
+            try:
+                response = await self._server.async_query("version", "?")
+            except Exception:
+                saw_disconnect = True
+                continue
+
+            if response is None:
+                saw_disconnect = True
+                continue
+
+            if saw_disconnect:
+                return
+
+        if not saw_disconnect:
+            raise HomeAssistantError(
+                "LMS did not disconnect for a restart. Check the server logs "
+                "and try again."
+            )
+        raise HomeAssistantError(
+            "LMS went offline but did not come back within four minutes. "
+            "Check the server before trying again."
+        )
+
+
 class LmsLibraryWipeButton(ButtonEntity):
     """Confirm wiping and rebuilding LMS's music library database."""
 

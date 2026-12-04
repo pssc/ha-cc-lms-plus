@@ -61,9 +61,9 @@
   device registry entry to the destination config entry. Core may already have
   created an empty duplicate device record on the destination; remove that
   record before transferring the existing device, and refuse the move if that
-  duplicate has entities. Support the pinned
-  Core 2025.11 `add_config_entry_id`/`remove_config_entry_id` API and newer
-  `new_config_entry_id` API. Still wait for the Squeezebox integration to
+  duplicate has entities. Use the device registry API available in the
+  minimum Core release recorded in `ha-core-compatibility.txt`; do not retain
+  compatibility branches for older Core releases. Still wait for the Squeezebox integration to
   assign the player entity to the destination before completing LMS Plus setup.
 - Keep player-specific sensors and controls on that player's existing device;
   use its coordinator and player object rather than opening another LMS

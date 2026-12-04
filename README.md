@@ -45,7 +45,8 @@ LMS Plus adds entities to each selected player's existing Squeezebox device:
 - Sensors for lossless status, bitrate, streaming status, queue position, and
   end of queue.
 - A Playlist To-do list for viewing, playing, removing, and reordering queued
-  tracks. Track artwork is provided as a link.
+  tracks. The playing track is marked completed; reopening it stops playback.
+  Track artwork is provided as a link.
 - Controls for current-track rating, sleep timer, end-of-track sleep, and daily
   alarm time.
 - Crossfade and ReplayGain settings. Repeat and shuffle use the existing
@@ -66,12 +67,11 @@ Optional server controls are added to the existing Squeezebox server device:
 
 ## Compatibility
 
-LMS Plus currently targets **Home Assistant Core 2025.11.1** with
-**PySqueezebox 0.13.0**. A development smoke test also passed on Home Assistant
-Core 2026.11.1 with PySqueezebox 0.14.0. Some features rely on private APIs in
-the built-in Squeezebox integration, so compatibility with other versions is
-not guaranteed. The [compatibility notes](ha-core-compatibility.txt) record
-the checked versions and implementation details.
+LMS Plus requires **Home Assistant Core 2026.9.0 or newer**. Its compatibility
+baseline pairs Core 2026.9.0 with PySqueezebox 0.14.0. Some features rely on
+private APIs in the built-in Squeezebox integration, so compatibility with
+other versions is not guaranteed. The [compatibility notes](ha-core-compatibility.txt)
+record the checked versions and implementation details.
 
 <!-- ha-marketplace:exclude-start -->
 ## Installation
@@ -110,7 +110,9 @@ server requires confirmation; LMS may move its synchronized group too.
 
 Add a separate LMS Plus entry, choose the Squeezebox server, and enable
 **Add server-level controls**. The controls are added to that server's existing
-Squeezebox device.
+Squeezebox device. LMS restart and destructive library rebuild each require
+arming and confirmation within 60 seconds. The restart button waits for LMS to
+go offline and respond again before reporting success, for up to four minutes.
 
 ### Playlist formats
 

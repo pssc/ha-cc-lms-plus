@@ -14,10 +14,12 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import DOMAIN
 from .server_controls import (
     LmsArmLibraryWipeButton,
+    LmsArmRestartButton,
     LmsLibraryRescanButton,
     LmsLibraryWipeButton,
     LmsMovePlayerButton,
     LmsPlaylistRescanButton,
+    LmsRestartButton,
 )
 
 
@@ -44,6 +46,8 @@ async def async_setup_entry(
                 LmsArmLibraryWipeButton(hass, entry.entry_id, data),
                 LmsLibraryWipeButton(entry.entry_id, data),
                 LmsPlaylistRescanButton(entry.entry_id, data),
+                LmsArmRestartButton(hass, entry.entry_id, data),
+                LmsRestartButton(entry.entry_id, data),
             ]
         )
         return

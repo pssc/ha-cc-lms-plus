@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.2-beta.1 — Experimental pre-release
+
+- Add a guarded LMS restart control. It requires a separate confirmation and
+  waits for the existing LMS connection to go offline and recover.
+- Mark the currently playing playlist item as completed. Reopening that item
+  stops playback.
+- Raise the minimum supported Home Assistant Core version to 2026.9.0 and use
+  its current device registry API for player moves.
+- Update the compatibility notes and setup documentation for these changes.
+
+This is an experimental pre-release. Features and configuration may change
+rapidly, and breaking changes are expected while compatibility is being
+validated.
+
 ## 0.1.1 — Documentation update
 
 - Clarify installation through the Home Assistant Marketplace on newer Home
