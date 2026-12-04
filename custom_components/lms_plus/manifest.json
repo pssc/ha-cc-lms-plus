@@ -5,13 +5,12 @@
     "media_entertainment.speakers_audio",
     "media_entertainment.music_radio_services"
   ],
-  "codeowners": [],
+  "codeowners": ["@pssc"],
   "config_flow": true,
   "dependencies": ["squeezebox", "todo"],
   "documentation": "https://github.com/pssc/ha-cc-lms-plus",
   "iot_class": "local_push",
-  "homeassistant": "2026.9.0",
   "issue_tracker": "https://github.com/pssc/ha-cc-lms-plus/issues",
   "requirements": [],
-  "version": "0.1.2-beta.1"
+  "version": "0.1.2-beta.2"
 }

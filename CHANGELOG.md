@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2-beta.2 — Prerelease metadata fix
+
+- Add `@pssc` as the integration code owner.
+- Put the minimum Home Assistant version in `hacs.json`, where HACS and the
+  Marketplace read it, instead of the Home Assistant integration manifest.
+
 ## 0.1.2-beta.1 — Experimental pre-release
 
 - Add a guarded LMS restart control. It requires a separate confirmation and
