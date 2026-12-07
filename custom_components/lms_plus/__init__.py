@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -33,12 +34,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         if squeezebox_entry is None or squeezebox_entry.domain != "squeezebox":
             return False
         runtime_data = getattr(squeezebox_entry, "runtime_data", None)
-        coordinators = getattr(runtime_data, "player_coordinators", {})
-        if not coordinators:
-            return False
-        server = getattr(next(iter(coordinators.values())).player, "_lms", None)
+        server = getattr(runtime_data, "server", None)
         if server is None:
-            return False
+            raise ConfigEntryNotReady(
+                "The Squeezebox server connection is still initializing"
+            )
         previous_titles = {
             f"{squeezebox_entry.title} — Move players",
             f"Server controls — {squeezebox_entry.title}",
@@ -99,7 +99,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     coordinators = getattr(runtime_data, "player_coordinators", {})
     player_coordinator = coordinators.get(player_id)
     if player_coordinator is None:
-        return False
+        raise ConfigEntryNotReady(
+            f"Squeezebox player {player_entity} is still being discovered"
+        )
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {
         "player_entity": player_entity,

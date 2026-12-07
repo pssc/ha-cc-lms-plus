@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2-beta.3 — Startup retry handling
+
+- Use the existing Squeezebox server connection directly for server-level
+  controls, so setup does not depend on player discovery finishing first.
+- Retry per-player setup with Home Assistant's normal backoff when the
+  Squeezebox integration has not discovered that player's coordinator yet.
+
 ## 0.1.2-beta.2 — Prerelease metadata fix
 
 - Add `@pssc` as the integration code owner.

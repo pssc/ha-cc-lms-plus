@@ -13,7 +13,12 @@
 # opened. Normal music library scans are direct buttons; destructive cache
 # rebuilds require a separate 60-second arm-and-confirm flow. Server controls
 # use the selected Squeezebox config entry's unique ID to attach to its
-# existing server device.
+# existing server device and its runtime_data.server connection. Core creates
+# that server object before starting player discovery in the background, so
+# server controls do not wait for a player coordinator to become available.
+# Per-player LMS Plus setup raises ConfigEntryNotReady while Squeezebox is
+# still discovering the configured player's coordinator, allowing Core to
+# retry setup with backoff instead of leaving the entry in setup_error.
 # LMS restart uses the server-level `restartserver` command over that same
 # Server.async_query connection, guarded by a separate 60-second arm-and-confirm
 # flow. LMS may close the command connection during restart; success is only
